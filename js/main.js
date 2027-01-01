@@ -752,6 +752,64 @@
       chartNotes[1].textContent = `${watchedCount} 部 · ${minYear}—${maxYear}`;
     }
 
+    /* ---------- NOW WATCHING：在看列表 ---------- */
+    const watchingSort = (list) => list.slice().sort((a, b) =>
+      String(b.updated || '').localeCompare(String(a.updated || '')));
+    const watchingMeta = (item) => {
+      const year = item.year || '';
+      const eps = Number(item.eps) || 0;
+      const total = Number(item.total) || 0;
+      return total ? `${year} · 在看 ${eps}/${total} 集` : `${year} · 在看 ${eps} 集`;
+    };
+    const renderWatching = (list) => {
+      const clean = list.filter((item) => item && item.cn);
+      const nowCard = $('#nowCard');
+      if (nowCard) {
+        const img = $('img', nowCard);
+        const title = $('strong', nowCard);
+        const meta = $('small', nowCard);
+        if (clean.length) {
+          const current = clean[0];
+          if (img && current.cover) {
+            img.src = current.cover;
+            img.alt = `《${current.cn}》封面`;
+          }
+          if (title) title.textContent = current.cn;
+          if (meta) meta.textContent = watchingMeta(current);
+        } else {
+          if (title) title.textContent = '最近没有在追新番';
+          if (meta) meta.textContent = '去书架里翻翻旧番吧';
+        }
+      }
+      const currentlyP = $('#currentlyList');
+      if (currentlyP) {
+        currentlyP.textContent = clean.length
+          ? clean.map((item) => `《${item.cn}》`).join(' · ')
+          : '暂时没有在看中的动画';
+      }
+    };
+
+    renderWatching(watchingSort(DATA.items.filter((item) => String(item.status) === '3')));
+
+    const BANGUMI_UID = '1242442';
+    fetch(`https://api.bgm.tv/v0/users/${BANGUMI_UID}/collections?subject_type=2&type=3&limit=20`, {
+      headers: { Accept: 'application/json' }
+    }).then((response) => (response.ok ? response.json() : null)).then((payload) => {
+      if (!payload || !Array.isArray(payload.data)) return;
+      renderWatching(watchingSort(payload.data.map((entry) => {
+        const subject = entry.subject || {};
+        const images = subject.images || {};
+        return {
+          cn: subject.name_cn || subject.name || '',
+          cover: images.common || images.medium || images.large || '',
+          year: String(subject.date || '').slice(0, 4),
+          eps: entry.ep_status || 0,
+          total: subject.eps || 0,
+          updated: String(entry.updated_at || '').slice(0, 10)
+        };
+      })));
+    }).catch(() => {});
+
     const spectrumHead = $('.spectrum-card h3');
     if (spectrumHead) spectrumHead.textContent = `${animeTotal} 部作品的底色`;
     const spectrumBox = $('#spectrum');
