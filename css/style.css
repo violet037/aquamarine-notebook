@@ -412,7 +412,7 @@ html.js .reveal.in { opacity: 1; transform: none; }
 .hero-bg {
   position: absolute;
   inset: 0;
-  z-index: 0;
+  z-index: -2;
   overflow: hidden;
   background:
     radial-gradient(90% 78% at 78% 22%, var(--hero-glow), transparent 62%),
@@ -2174,3 +2174,22 @@ html.js .chart-card.in .rating-bar { height: var(--h, 0px); }
   .month-report { grid-template-columns: repeat(2, 1fr); }
   .digest-list li { flex-direction: column; gap: 4px; }
 }
+
+/* ---------- 背景名台词水印（按 Bangumi 评分从高到低分布） ---------- */
+.section, .hero { isolation: isolate; }
+.bg-quotes { position: absolute; inset: 0; z-index: -1; pointer-events: none; }
+.bg-quote { position: absolute; display: flex; align-items: flex-start; gap: 12px; }
+.bq-cover { flex: none; width: 40px; height: 57px; object-fit: cover; border-radius: 5px; box-shadow: var(--shadow-soft); opacity: .3; }
+.bq-text { display: flex; flex-direction: row-reverse; gap: 11px; }
+.bq-cn { writing-mode: vertical-rl; font-family: var(--serif); font-size: 20px; letter-spacing: .34em; line-height: 1; color: var(--ink); opacity: .1; }
+.bq-jp { writing-mode: vertical-rl; font-family: var(--mono); font-size: 10px; letter-spacing: .22em; line-height: 1; color: var(--muted); opacity: .5; padding-top: 4px; }
+.bq-from { writing-mode: vertical-rl; font-family: var(--mono); font-size: 9px; letter-spacing: .18em; color: var(--muted); opacity: .55; padding-top: 6px; border-left: 1px solid var(--line); padding-left: 7px; }
+.bq-pos-hero { right: 2.5vw; top: 120px; }
+.bq-pos-about { left: 2vw; top: 40%; }
+.bq-pos-about-r { right: 2.5vw; bottom: 150px; }
+.bq-pos-taste { right: 2.5vw; bottom: 170px; }
+.bq-pos-loves-l { left: 2vw; top: 90px; }
+.bq-pos-loves-r { right: 2vw; bottom: 120px; }
+.bq-pos-archive { right: 2vw; top: 38%; }
+.bq-pos-stats { left: 2.5vw; bottom: 150px; }
+@media (max-width: 1279px) { .bg-quotes { display: none; } }
