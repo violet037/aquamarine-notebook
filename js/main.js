@@ -681,6 +681,83 @@
     requestAnimationFrame(frame);
   }
 
+  /* ---------- 用数据文件刷新页面统计（每周同步后自动跟着变） ---------- */
+  (() => {
+    const t = DATA.totals || {};
+    const animeTotal = Number(t.anime) || DATA.items.length;
+    const watchedCount = Number(t.animeCompleted)
+      || DATA.items.filter((item) => String(item.status) === '2').length;
+
+    const bindCount = (el, value, decimals) => {
+      if (!el || value == null || !Number.isFinite(Number(value))) return;
+      el.dataset.count = String(value);
+      if (decimals != null) el.dataset.decimals = String(decimals);
+    };
+
+    const heroCounts = $$('.hero-stats [data-count]');
+    if (heroCounts.length >= 4) {
+      bindCount(heroCounts[0], t.all);
+      bindCount(heroCounts[1], t.completed);
+      bindCount(heroCounts[2], t.rate, 1);
+      bindCount(heroCounts[3], t.avg, 2);
+    }
+    bindCount($('.ring-center [data-count]'), t.animeRate, 1);
+    bindCount($('.episode-card .stat-big [data-count]'), t.episodes);
+    bindCount($('.episode-card .stat-split [data-count]'), t.hours);
+    bindCount($('.score-card .stat-big [data-count]'), t.animeAvg, 2);
+
+    const heroNote = $('.hero-stat-note');
+    if (heroNote) heroNote.textContent = `全站记录 · 其中动画 ${animeTotal} 部 / 看过 ${watchedCount} 部`;
+
+    const ringMeta = $('.ring-meta p');
+    if (ringMeta) ringMeta.innerHTML = `<strong>${watchedCount}</strong> / ${animeTotal} 部完成`;
+
+    const legendMap = {
+      'dot-watched': ['看过', '2'],
+      'dot-watching': ['在看', '3'],
+      'dot-wish': ['想看', '1'],
+      'dot-paused': ['搁置', '4']
+    };
+    $$('.status-legend span').forEach((span) => {
+      const dot = span.querySelector('i');
+      if (!dot) return;
+      const key = Object.keys(legendMap).find((cls) => dot.classList.contains(cls));
+      if (!key) return;
+      const [label, statusKey] = legendMap[key];
+      const count = DATA.status && DATA.status[statusKey];
+      if (count != null) span.innerHTML = `<i class="dot ${key}"></i>${label} ${count}`;
+    });
+
+    const episodeCard = $('.episode-card');
+    if (episodeCard && t.episodes) {
+      const days = $('.stat-split div:nth-child(2) strong', episodeCard);
+      if (days) days.textContent = (Number(t.episodes) / 60).toFixed(1);
+    }
+
+    const scoreCard = $('.score-card');
+    if (scoreCard) {
+      const splits = $$('.stat-split strong', scoreCard);
+      if (splits[0] && t.sd != null) splits[0].textContent = String(t.sd);
+      if (splits[1] && t.animeRated != null) splits[1].textContent = countFormatter.format(t.animeRated);
+    }
+
+    const chartNotes = $$('.charts .chart-note');
+    if (chartNotes[0] && t.animeRated != null) {
+      chartNotes[0].textContent = `${t.animeRated} 部已评分`;
+    }
+    if (chartNotes[1]) {
+      const activeYears = (DATA.years || []).filter((entry) => entry.c > 0).map((entry) => entry.y);
+      const minYear = activeYears.length ? Math.min(...activeYears) : 1995;
+      const maxYear = activeYears.length ? Math.max(...activeYears) : new Date().getFullYear();
+      chartNotes[1].textContent = `${watchedCount} 部 · ${minYear}—${maxYear}`;
+    }
+
+    const spectrumHead = $('.spectrum-card h3');
+    if (spectrumHead) spectrumHead.textContent = `${animeTotal} 部作品的底色`;
+    const spectrumBox = $('#spectrum');
+    if (spectrumBox) spectrumBox.setAttribute('aria-label', `${animeTotal} 部动画封面的平均颜色`);
+  })();
+
   const countObserver = new IntersectionObserver((entries) => {
     entries.forEach((entry) => {
       if (entry.isIntersecting) {
@@ -780,6 +857,15 @@
   });
 
   renderBottles();
+
+  /* ---------- 书架总数：跟随数据文件自动更新 ---------- */
+  const archiveTotals = $('#archiveTotals');
+  if (archiveTotals) {
+    const animeTotal = Number(DATA.totals?.anime) || DATA.items.length;
+    const watched = Number(DATA.totals?.animeCompleted)
+      || DATA.items.filter((item) => String(item.status) === '2').length;
+    archiveTotals.textContent = `${animeTotal} 部，${watched} 次看完。`;
+  }
 
   /* ---------- Theme color on load ---------- */
   requestAnimationFrame(updateScrollUI);
