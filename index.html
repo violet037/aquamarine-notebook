@@ -168,6 +168,7 @@
               <span class="now-label"><i aria-hidden="true"></i> NOW WATCHING</span>
               <strong>Another</strong>
               <small>2012 · 在看 11/12 集</small>
+              <div class="now-progress" aria-hidden="true"><i></i></div>
             </div>
           </div>
 
@@ -470,6 +471,14 @@
           </article>
         </div>
 
+        <article class="chart-card digest-card reveal">
+          <div class="chart-head">
+            <div><p class="stat-kicker">THIS WEEK</p><h3>本周动态</h3></div>
+            <span class="chart-note">来自每周收藏同步</span>
+          </div>
+          <ul class="digest-list" id="digestList"></ul>
+        </article>
+
         <div class="charts">
           <article class="chart-card reveal">
             <div class="chart-head">
@@ -486,6 +495,24 @@
             </div>
             <div class="year-chart" id="yearChart" aria-label="按作品年份统计的观看数量"></div>
             <p class="chart-foot">2013 年 20 部最多，2011 / 2014 / 2017 各 15 部，是我的补番峰值。</p>
+          </article>
+
+          <article class="chart-card heat-card reveal" style="--delay:140ms">
+            <div class="chart-head">
+              <div><p class="stat-kicker">COLLECTION HEAT</p><h3>收藏热力日历</h3></div>
+              <span class="chart-note">2026.05 — 今天</span>
+            </div>
+            <div class="heat-grid" id="heatGrid" role="img" aria-label="按日期统计的收藏动态热力图"></div>
+            <p class="chart-foot">每一格是一天：标记过收藏、看完或打分的日子会亮起来。</p>
+          </article>
+
+          <article class="chart-card month-card reveal" style="--delay:180ms">
+            <div class="chart-head">
+              <div><p class="stat-kicker">MONTHLY REPORT</p><h3>月度观看报告</h3></div>
+              <span class="chart-note">按标记看完的月份统计</span>
+            </div>
+            <div class="month-chips" id="monthChips" role="group" aria-label="选择月份"></div>
+            <div class="month-report" id="monthReport" aria-live="polite"></div>
           </article>
         </div>
 

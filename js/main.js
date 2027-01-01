@@ -776,9 +776,18 @@
           }
           if (title) title.textContent = current.cn;
           if (meta) meta.textContent = watchingMeta(current);
+          const bar = $('.now-progress i', nowCard);
+          if (bar) {
+            const pct = Number(current.total)
+              ? Math.min(100, Math.round((Number(current.eps) || 0) / Number(current.total) * 100))
+              : 0;
+            bar.style.width = `${pct}%`;
+          }
         } else {
           if (title) title.textContent = '最近没有在追新番';
           if (meta) meta.textContent = '去书架里翻翻旧番吧';
+          const bar = $('.now-progress i', nowCard);
+          if (bar) bar.style.width = '0%';
         }
       }
       const currentlyP = $('#currentlyList');
@@ -923,6 +932,96 @@
     const watched = Number(DATA.totals?.animeCompleted)
       || DATA.items.filter((item) => String(item.status) === '2').length;
     archiveTotals.textContent = `${animeTotal} 部，${watched} 次看完。`;
+  }
+
+  /* ---------- 本周动态 ---------- */
+  const digestList = $('#digestList');
+  if (digestList) {
+    const feed = Array.isArray(DATA.feed) ? DATA.feed : [];
+    const digestText = (entry) => {
+      const title = `<strong>《${esc(entry.title)}》</strong>`;
+      if (entry.t === 'seen') return `看完${title}${entry.v ? ` ${esc(entry.v)}` : ''}`;
+      if (entry.t === 'add') return `把${title}加入收藏${entry.v ? `（${esc(entry.v)}）` : ''}`;
+      if (entry.t === 'rate') return `给${title}打了 ${esc(entry.v)} 分`;
+      return `把${title}移到「${esc(entry.v)}」`;
+    };
+    const recent = feed.slice(0, 7);
+    digestList.innerHTML = recent.length
+      ? recent.map((entry) => `<li><time>${esc(entry.d)}</time><p>${digestText(entry)}</p></li>`).join('')
+      : '<li><p>这一周安安静静，没有新的收藏动态。</p></li>';
+  }
+
+  /* ---------- 收藏热力日历 ---------- */
+  const heatGrid = $('#heatGrid');
+  if (heatGrid) {
+    const counts = new Map();
+    DATA.items.forEach((item) => {
+      const d = item.updated;
+      if (!d || !/^\d{4}-\d{2}-\d{2}$/.test(d)) return;
+      const rec = counts.get(d) || { n: 0, titles: [] };
+      rec.n += 1;
+      if (rec.titles.length < 6) rec.titles.push(item.cn);
+      counts.set(d, rec);
+    });
+    const dates = Array.from(counts.keys()).sort();
+    if (dates.length) {
+      const cursor = new Date(`${dates[0]}T00:00:00+08:00`);
+      cursor.setDate(cursor.getDate() - (cursor.getDay() + 6) % 7);
+      const today = new Date();
+      const cells = [];
+      while (cursor <= today) {
+        const key = `${cursor.getFullYear()}-${String(cursor.getMonth() + 1).padStart(2, '0')}-${String(cursor.getDate()).padStart(2, '0')}`;
+        const rec = counts.get(key);
+        const level = rec ? ` h${Math.min(4, rec.n)}` : '';
+        const tip = rec ? `${key} · ${rec.n} 条动态：${esc(rec.titles.join('、'))}` : key;
+        cells.push(`<span class="heat-cell${level}" title="${tip}"></span>`);
+        cursor.setDate(cursor.getDate() + 1);
+      }
+      heatGrid.innerHTML = cells.join('');
+    }
+  }
+
+  /* ---------- 月度观看报告 ---------- */
+  const monthChips = $('#monthChips');
+  const monthReport = $('#monthReport');
+  if (monthChips && monthReport) {
+    const byMonth = new Map();
+    DATA.items.forEach((item) => {
+      if (!item.updated || !/^\d{4}-\d{2}/.test(item.updated)) return;
+      const month = item.updated.slice(0, 7);
+      const rec = byMonth.get(month) || { seen: 0, eps: 0, rates: [], top: null };
+      if (item.status === 2) {
+        rec.seen += 1;
+        rec.eps += Number(item.eps) || 0;
+      }
+      if (item.rate > 0) rec.rates.push(item.rate);
+      if (!rec.top || item.rate > rec.top.rate) rec.top = item;
+      byMonth.set(month, rec);
+    });
+    const months = Array.from(byMonth.keys()).sort();
+    const renderMonth = (month) => {
+      const rec = byMonth.get(month);
+      if (!rec) return;
+      const avg = rec.rates.length
+        ? (rec.rates.reduce((a, b) => a + b, 0) / rec.rates.length).toFixed(1)
+        : '—';
+      monthReport.innerHTML = `
+        <div><strong>${rec.seen}</strong><span>部看完</span></div>
+        <div><strong>${rec.eps}</strong><span>集标记</span></div>
+        <div><strong>${avg}</strong><span>平均打分</span></div>
+        <div class="month-top"><strong>《${rec.top ? esc(rec.top.cn) : '—'}》</strong><span>当月最高分${rec.top && rec.top.rate ? ` · ${rec.top.rate} 分` : ''}</span></div>`;
+      $$('.month-chip', monthChips).forEach((chip) => {
+        chip.classList.toggle('is-active', chip.dataset.month === month);
+      });
+    };
+    monthChips.innerHTML = months
+      .map((month) => `<button class="month-chip" type="button" data-month="${month}">${month}</button>`)
+      .join('');
+    monthChips.addEventListener('click', (event) => {
+      const chip = event.target.closest('.month-chip');
+      if (chip) renderMonth(chip.dataset.month);
+    });
+    renderMonth(months[months.length - 1]);
   }
 
   /* ---------- Theme color on load ---------- */

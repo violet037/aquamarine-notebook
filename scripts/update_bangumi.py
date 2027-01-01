@@ -261,6 +261,46 @@ def main():
     current_ids = {item["id"] for item in new_items}
     print(f"Active: {len(new_items)}; removed: {len(set(old_items) - current_ids)}")
 
+    # ---------- 本周动态：对比新旧收藏生成 feed ----------
+    feed_entries = []
+    today_str = datetime.now(JST).strftime("%Y-%m-%d")
+    status_labels = {1: "想看", 2: "看过", 3: "在看", 4: "搁置", 5: "抛弃"}
+    eps_note = lambda item: f"{item['eps']}/{item['total']} 集" if item["total"] else ""
+    for item in new_items:
+        old = old_items.get(item["id"])
+        entry_date = item["updated"] or today_str
+        if old is None:
+            if item["status"] == 2:
+                feed_entries.append({"d": entry_date, "t": "seen", "id": item["id"], "title": item["cn"], "v": eps_note(item)})
+            else:
+                feed_entries.append({"d": entry_date, "t": "add", "id": item["id"], "title": item["cn"], "v": status_labels.get(item["status"], "")})
+            continue
+        if item["status"] == 2 and old.get("status") != 2:
+            feed_entries.append({"d": entry_date, "t": "seen", "id": item["id"], "title": item["cn"], "v": eps_note(item)})
+        elif old.get("status") != item["status"]:
+            feed_entries.append({"d": today_str, "t": "move", "id": item["id"], "title": item["cn"], "v": status_labels.get(item["status"], "")})
+        if item["rate"] and old.get("rate") != item["rate"]:
+            feed_entries.append({"d": entry_date, "t": "rate", "id": item["id"], "title": item["cn"], "v": str(item["rate"])})
+
+    feed = payload.get("feed") or []
+    if not feed and not feed_entries:
+        # 首次启用：拿最近 7 天的动态做种子
+        cutoff = (datetime.now(JST) - timedelta(days=7)).strftime("%Y-%m-%d")
+        for item in new_items:
+            if item["updated"] and item["updated"] >= cutoff and item["status"] != 4:
+                if item["status"] == 2:
+                    feed.append({"d": item["updated"], "t": "seen", "id": item["id"], "title": item["cn"], "v": eps_note(item)})
+                else:
+                    feed.append({"d": item["updated"], "t": "move", "id": item["id"], "title": item["cn"], "v": status_labels.get(item["status"], "")})
+    keys = {(e.get("t"), e.get("id"), e.get("d")) for e in feed}
+    for e in feed_entries:
+        k = (e.get("t"), e.get("id"), e.get("d"))
+        if k not in keys:
+            feed.append(e)
+            keys.add(k)
+    feed.sort(key=lambda e: str(e.get("d", "")), reverse=True)
+    payload["feed"] = feed[:100]
+
     lookup = {item["id"]: item for item in new_items}
     for feature in featured:
         current = lookup.get(int(feature["id"]))
